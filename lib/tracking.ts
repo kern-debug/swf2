@@ -100,14 +100,29 @@ async function post(
   body: Record<string, unknown>
 ): Promise<void> {
   try {
-    await fetch(path, {
+    const res = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+
+    if (!res.ok) {
+      if (process.env.NODE_ENV === "development") {
+        const errBody = await res.json().catch(() => null);
+        console.warn(
+          `[SWF] ${path} → HTTP ${res.status}`,
+          errBody ?? "(no JSON body)"
+        );
+      }
+      return;
+    }
+
+    if (process.env.NODE_ENV === "development") {
+      console.log(`[SWF] ${path} → OK`);
+    }
   } catch (err) {
     if (process.env.NODE_ENV === "development") {
-      console.warn("[SWF] Tracking post failed:", path, err);
+      console.warn("[SWF] Tracking post failed (network):", path, err);
     }
   }
 }
